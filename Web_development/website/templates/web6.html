@@ -110,6 +110,7 @@
             border-radius: 0;
             position: relative;
             animation: pixelGlow 2s ease-in-out infinite;
+            image-rendering: -webkit-optimize-contrast;
             image-rendering: pixelated;
             image-rendering: -moz-crisp-edges;
             image-rendering: crisp-edges;
@@ -193,6 +194,9 @@
             overflow: hidden;
             position: relative;
             transition: all 0.3s ease;
+            -webkit-user-select: none;
+            user-select: none;
+            image-rendering: -webkit-optimize-contrast;
             image-rendering: pixelated;
             image-rendering: -moz-crisp-edges;
             image-rendering: crisp-edges;
@@ -384,12 +388,12 @@
 </head>
 <body>
     <div class="container">        <div class="controls">           
-            <button onclick="showTokyo()" class="glitch" data-text="Токио(центр)">Токио(центр)</button>  
-            <button onclick="show_akihabara()">Токио(Акихабара)</button>
-            <button onclick="window.location.href='/atre-akihabara/'">atré Akihabara 2</button>
-            <button onclick="window.location.href='/yodobashi/'">Ёдобаси Акиба</button>
-            <button onclick="window.location.href='/gallery'" class="glitch" data-text="Галерея">Галерея</button>
-            <button onclick="window.location.href='/admin'" style="background: #004400;">Админ</button>
+            <button onclick="showTokyo()" class="glitch" data-text="Токио(центр)" title="Перейти к центру Токио">Токио(центр)</button>  
+            <button onclick="show_akihabara()" class="glitch" data-text="Токио(Акихабара)" title="Перейти к району Акихабара">Токио(Акихабара)</button>
+            <button onclick="window.location.href='/atre-akihabara/'" class="glitch" data-text="atré Akihabara 2" title="Перейти к atré Akihabara 2">atré Akihabara 2</button>
+            <button onclick="window.location.href='/yodobashi/'" class="glitch" data-text="Ёдобаси Акиба" title="Перейти к Ёдобаси Акиба">Ёдобаси Акиба</button>
+            <button onclick="window.location.href='/gallery'" class="glitch" data-text="Галерея" title="Перейти в галерею">Галерея</button>
+            <button onclick="window.location.href='/admin'" style="background: #004400;" title="Перейти в админ-панель">Админ</button>
         </div>
 
         <div id="map"></div>
@@ -424,23 +428,23 @@
 
         // Запускаем создание частиц каждые 3 секунды
         setInterval(createPixelParticles, 3000);
-        createPixelParticles(); // Создаем первую партию сразу
+        createPixelParticles();
         
         // Инициализация карты после загрузки API
         ymaps.ready(init);
         
         function init() {
-            // Создание карты с центром в Токио
             myMap = new ymaps.Map("map", {
-                center: [35.698500, 139.779495], // Координаты Акихабары
+                center: [35.682839, 139.759455],
                 zoom: 15,
                 controls: ['zoomControl', 'searchControl', 'typeSelector', 'fullscreenControl']
             });
 
-            // Добавление основной метки для Токио
-            addMarker([35.682839, 139.759455], "Токио", "Столица Японии");
-
-            updateCoordinates();
+            // Добавляем все метки
+            addMarker([35.682839, 139.759455], "Токио (центр)", "Столица Японии");
+            addMarker([35.698500, 139.779495], "Акихабара", "Район электроники и аниме");
+            addMarker([35.698372, 139.773085], "atré Akihabara 2", "Торговый центр");
+            addMarker([35.698788, 139.771911], "Ёдобаси Акиба", "Магазин электроники");
         }
         
         function addMarker(coords, title, description) {
@@ -451,13 +455,15 @@
             });
             myMap.geoObjects.add(placemark);
             markers.push(placemark);
-        }
 
-        function updateCoordinates() {
-            // Функция для обновления координат (если нужно)
+            // Добавляем обработчик клика на метку
+            placemark.events.add('click', () => {
+                // При клике на метку показываем балун и создаем эффект
+                createPixelBurst();
+            });
         }
         
-        // Функции для переключения между городами с эффектами
+        // Функции для переключения между местами
         function showTokyo() {
             myMap.setCenter([35.682839, 139.759455], 15);
             createPixelBurst();
@@ -466,9 +472,24 @@
         function show_akihabara() {
             myMap.setCenter([35.698500, 139.779495], 15);
             createPixelBurst();
+            
+            // Показываем кнопки достопримечательностей с анимацией
+            document.querySelectorAll('button').forEach(btn => {
+                if (btn.textContent.includes('atré') || btn.textContent.includes('Ёдобаси')) {
+                    btn.style.animation = 'pixelGlow 2s ease-in-out';
+                    setTimeout(() => btn.style.animation = '', 2000);
+                }
+            });
         }
 
-        // Создание взрыва пикселей при клике на кнопку
+        // Эффекты для кнопок
+        document.querySelectorAll('button').forEach(button => {
+            button.addEventListener('mouseenter', () => {
+                createMiniPixelBurst(button);
+            });
+        });
+
+        // Создание взрыва пикселей при клике
         function createPixelBurst() {
             for (let i = 0; i < 10; i++) {
                 const particle = document.createElement('div');
@@ -504,25 +525,32 @@
 
         // Функция для загрузки фотографий из JSON
         function loadPhotosFromDB() {
+            console.log('Начинаем загрузку фотографий...');
             fetch('/api/photos')
                 .then(response => {
+                    console.log('Получен ответ:', response.status);
                     if (!response.ok) {
                         throw new Error('Ошибка загрузки фотографий');
                     }
                     return response.json();
                 })
                 .then(photos => {
+                    console.log('Получены данные:', photos);
                     const gallery = document.querySelector('.photo-gallery');
                     gallery.innerHTML = '';
                     
                     photos.forEach((photo, index) => {
+                        console.log('Обработка фото:', photo);
                         const photoDiv = document.createElement('div');
                         photoDiv.className = 'photo-item';
                         photoDiv.style.animationDelay = (index * 0.1) + 's';
                         
+                        const imgPath = photo.image_path.startsWith('/') ? photo.image_path : '/' + photo.image_path;
+                        console.log('Путь к изображению:', imgPath);
+                        
                         photoDiv.innerHTML = `
-                            <img src="/${photo.image_path}" alt="${photo.caption}" 
-                                 onerror="this.src='/static/images/error.jpg'">
+                            <img src="${imgPath}" alt="${photo.caption}" 
+                                 onerror="this.src='/static/images/error.jpg'; console.log('Ошибка загрузки изображения:', '${imgPath}');">
                             <div class="photo-caption">${photo.caption}</div>
                         `;
                         

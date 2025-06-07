@@ -44,7 +44,7 @@ db = SQLAlchemy(app)
 
 # Данные администратора (в реальном приложении должны храниться в базе данных)
 ADMIN_USERNAME = 'admin'
-ADMIN_PASSWORD = generate_password_hash('password123')
+ADMIN_PASSWORD = generate_password_hash('123')
 
 # Модель для фотографий
 class Photo(db.Model):
@@ -85,7 +85,13 @@ def get_photos():
     try:
         with open('static/photos.json', 'r', encoding='utf-8') as f:
             data = json.load(f)
-            return jsonify(data['photos'])
+            logging.info(f"Загружены данные из JSON: {data}")
+            photos = data['photos']
+            # Убедимся, что все пути начинаются с /static/
+            for photo in photos:
+                if not photo['image_path'].startswith('/static/'):
+                    photo['image_path'] = f"/static/{photo['image_path']}"
+            return jsonify(photos)
     except Exception as e:
         logging.error(f"Ошибка при чтении JSON: {e}")
         return jsonify({'error': str(e)}), 500
@@ -314,8 +320,8 @@ with app.app_context():
         logging.error(f"Ошибка при инициализации БД: {e}")
 
 if __name__ == '__main__':
-    print("\n" + "=" * 50)
-    print("Сервер запущен! Откройте в браузере:")
+
+
     print("http://localhost:5000/")
-    print("=" * 50 + "\n")
+    
     app.run(debug=True)

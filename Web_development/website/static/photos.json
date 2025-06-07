@@ -2,17 +2,17 @@
     "photos": [
         {
             "id": 1,
-            "image_path": "images/1.jpg",
+            "image_path": "static/images/1.jpg",
             "caption": "Токио, район Синдзюку"
         },
         {
             "id": 2,
-            "image_path": "images/2.jpg",
+            "image_path": "static/images/2.jpg",
             "caption": "Храм Сэнсо-дзи"
         },
         {
             "id": 3,
-            "image_path": "images/3.jpg",
+            "image_path": "static/images/3.jpg",
             "caption": "Башня Скайтри"
         }
     ]
